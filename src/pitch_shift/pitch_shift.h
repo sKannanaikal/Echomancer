@@ -5,15 +5,19 @@
 
 namespace echomancer {
 
-// One instance per mono stream. Call all methods on the processing thread.
+/// @brief One instance per mono stream. Call all methods on the processing thread.
 class PitchShift {
  public:
+  /// @param sample_rate Stream rate in Hz, at least 8000.
   explicit PitchShift(unsigned sample_rate);
-  // Experimental range of one octave in either direction.
+  /// @brief Set the shift for subsequent blocks, clamped to one octave in either
+  /// direction.
   void set_semitones(double semitones);
+  /// @brief Process count mono samples in place without allocating.
   void process(float* samples, std::size_t count) noexcept;
 
  private:
+  /// @brief Interpolate the delay line at the given sweep phase.
   float read(double phase) const noexcept;
 
   std::vector<float> history_;

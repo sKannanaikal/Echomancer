@@ -1,8 +1,12 @@
 #include "cli.h"
 
 #include <gtest/gtest.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 #include <memory>
+
+#include "stream.h"
 
 namespace {
 
@@ -64,6 +68,34 @@ TEST_F(CliTest, RejectsIncompleteSample) {
   std::fputc(1, input.get());
   EXPECT_EQ(run({"--stream"}), 1);
   EXPECT_EQ(std::ftell(output.get()), 0);
+}
+
+TEST_F(CliTest, ChangesPitchAndStopsWithinOneStream) {
+  // Each datagram simulates a line of terminal input arriving at a block boundary.
+  int ends[2];
+  ASSERT_EQ(socketpair(AF_UNIX, SOCK_DGRAM | SOCK_NONBLOCK, 0, ends), 0);
+  File reader{fdopen(ends[0], "r"), std::fclose};
+  File writer{fdopen(ends[1], "w"), std::fclose};
+  ASSERT_TRUE(reader && writer);
+  for (const std::string keys : {"++++++++++++++", "0", "---------------", "q"}) {
+    ASSERT_EQ(write(ends[1], keys.data(), keys.size()), keys.size());
+  }
+  std::vector<float> audio(4 * 256, 0.5f);
+  ASSERT_EQ(std::fwrite(audio.data(), sizeof(float), audio.size(), input.get()),
+            audio.size());
+  std::rewind(input.get());
+  ASSERT_EQ(
+      echomancer::process_stream(0, input.get(), output.get(), errors.get(), ends[0]), 0);
+  std::rewind(output.get());
+  ASSERT_EQ(std::fread(audio.data(), sizeof(float), audio.size(), output.get()), 3 * 256);
+  EXPECT_NE(audio[100], 0.5f);
+  EXPECT_EQ(audio[511], 0.5f);
+  std::rewind(errors.get());
+  char status[256]{};
+  ASSERT_GT(std::fread(status, 1, sizeof(status) - 1, errors.get()), 0u);
+  EXPECT_STREQ(status,
+               "Pitch Shift: 12 semitones\nPitch Shift: 0 semitones\nPitch Shift: -12 "
+               "semitones\n");
 }
 
 }  // namespace

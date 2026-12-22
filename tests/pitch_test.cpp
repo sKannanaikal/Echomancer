@@ -1,10 +1,11 @@
-#include "pitch_shift.h"
+#include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cmath>
-#include <gtest/gtest.h>
 #include <numbers>
 #include <vector>
+
+#include "pitch_shift.h"
 
 class PitchShiftTest : public testing::TestWithParam<unsigned> {};
 
@@ -30,7 +31,8 @@ TEST_P(PitchShiftTest, ShiftsOctavesAndReturnsToNeutral) {
       if (shift == 0 && i >= rate) {
         ASSERT_EQ(audio[i], tone[i]) << i;
       }
-      if (i >= rate && audio[i - 1] <= 0 && audio[i] > 0) ++hz;
+      if (i >= rate && audio[i - 1] <= 0 && audio[i] > 0)
+        ++hz;
     }
     const int expected = shift == 0 ? 200 : shift < 0 ? 100 : 400;
     EXPECT_NEAR(hz, expected, 1);

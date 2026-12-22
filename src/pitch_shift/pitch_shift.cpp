@@ -8,11 +8,13 @@ namespace echomancer {
 
 PitchShift::PitchShift(unsigned sample_rate)
     : history_(sample_rate / 25 + 2), fade_step_(200.0 / std::max(1u, sample_rate)) {
-  if (sample_rate < 8000) throw std::invalid_argument("Expected at least 8000 Hz");
+  if (sample_rate < 8000)
+    throw std::invalid_argument("Expected at least 8000 Hz");
 }
 
 void PitchShift::set_semitones(double semitones) {
-  if (!std::isfinite(semitones)) throw std::invalid_argument("Invalid Pitch Shift");
+  if (!std::isfinite(semitones))
+    throw std::invalid_argument("Invalid Pitch Shift");
   const double ratio = std::exp2(std::clamp(semitones, -12.0, 12.0) / 12);
   // Increasing delay slows the read head, lowering pitch.
   step_ = (1 - ratio) / (history_.size() - 2);

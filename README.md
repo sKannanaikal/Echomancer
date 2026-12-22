@@ -21,9 +21,12 @@ cmake --build build
 CMake exports `build/compile_commands.json` for clangd. Configure with
 `-DBUILD_TESTING=OFF` to skip building GoogleTest and the test suite.
 
+Use clangd’s format command or enable format on save in your editor to
+apply the project’s `.clang-format` to C++ files.
+
 ## Run the streaming program
 
-Run `build/src/app/echomancer --help` for usage. With no arguments the
+Run `build/src/echomancer --help` for usage. With no arguments the
 program prints help and exits without opening an audio device.
 
 Use headphones for this live monitor example to avoid feedback. It starts
@@ -32,13 +35,21 @@ plays the result through the default output. Press Ctrl+C to stop.
 
 ```sh
 pw-record --raw --rate 48000 --channels 1 --format f32 - | \
-  build/src/app/echomancer --stream -4 | \
+  build/src/echomancer --stream -4 | \
   pw-play --raw --rate 48000 --channels 1 --format f32 -
 ```
 
 The filter reads and writes raw native-endian float32 mono audio at 48 kHz.
 Omit the shift for neutral or supply an integer from -12 to 12. The named form
-`--stream --semitones=-4` also works. The shift is fixed for this run. Desktop controls and a virtual microphone are pending.
+`--stream --semitones=-4` also works. Add `--interactive` to the filter command to
+adjust Pitch Shift while the same stream runs. For example, use
+`build/src/echomancer --stream --interactive` to start at neutral.
+
+Type `+` or `-` for one semitone, `0` for neutral, or `q` to quit, then
+press Enter. Commands can be combined, so `---` lowers pitch by three
+semitones. Controls use the foreground terminal and take effect at the
+next audio block. Ctrl+C stops the pipeline even if audio stalls.
+Desktop controls and a virtual microphone are pending.
 
 ## Pitch Shift library
 

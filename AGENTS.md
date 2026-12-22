@@ -28,7 +28,8 @@ and report it. Never fall back to personal credentials or print tokens.
 - Keep project settings and test selection in the root CMakeLists.txt.
   Register production modules in src/CMakeLists.txt. Each module owns its
   targets, include paths and dependencies in its own CMakeLists.txt.
-- Put the entry point, command-line options and application wiring in src/app/.
+- Keep the executable entry point in src/main.cpp. Put CLI parsing and
+  stream coordination in src/app/.
 - Put portable mono Pitch Shift processing in src/pitch_shift/. Keep desktop
   controls, device access and platform headers out of this library.
 - Add future PipeWire routing in src/pipewire/ and desktop controls in src/ui/.
@@ -44,6 +45,9 @@ motivation, behavior changes and validation. Keep the GitHub identity checks abo
 
 ## C++ conventions and dependencies
 
+- Keep each project function within 40 lines including the signature and braces.
+- Document interfaces with Doxygen-style comments. Format project C++ with
+  the root .clang-format and leave dependency sources untouched.
 - Use C++23 and std::print or std::println for text. Keep binary audio separate.
 - Parse CLI arguments with Boost.Program_options in src/app/cli.cpp.
 - Write GoogleTest cases in tests/ and use CTest discovery.
