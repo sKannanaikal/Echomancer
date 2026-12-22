@@ -41,3 +41,13 @@ and report it. Never fall back to personal credentials or print tokens.
 Push completed work directly to main unless the user requests another workflow.
 Use detailed commit messages with a concise subject and a body explaining the
 motivation, behavior changes and validation. Keep the GitHub identity checks above.
+
+## C++ conventions and dependencies
+
+- Use C++23 and std::print or std::println for text. Keep binary audio separate.
+- Parse CLI arguments with Boost.Program_options in src/app/cli.cpp.
+- Write GoogleTest cases in tests/ and use CTest discovery.
+- Pin third-party sources as Git submodules under external/. Update
+  external/init.sh and external/CMakeLists.txt when dependencies change.
+- Run ./external/init.sh before the first build. Configure with
+  cmake -S . -B build so clangd can read build/compile_commands.json.

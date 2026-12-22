@@ -5,13 +5,21 @@ See the [MVP specification](docs/SPEC.md) for the desktop and PipeWire workflow.
 
 ## Build and test Echomancer
 
-Use CMake 3.16 or later and a C++17 compiler.
+Use Git, CMake 3.20 or later and a C++23 toolchain with `<print>` support
+(tested with GCC 14). The setup script checks out pinned Git submodules
+for Boost 1.87.0 and GoogleTest 1.16.0 under `external/`. It fetches only
+the nested Boost modules needed for Program_options. Run it after cloning
+and whenever dependency revisions change.
 
 ```sh
+./external/init.sh
 cmake -S . -B build
 cmake --build build
 (cd build && ctest --output-on-failure)
 ```
+
+CMake exports `build/compile_commands.json` for clangd. Configure with
+`-DBUILD_TESTING=OFF` to skip building GoogleTest and the test suite.
 
 ## Run the streaming program
 
@@ -29,8 +37,8 @@ pw-record --raw --rate 48000 --channels 1 --format f32 - | \
 ```
 
 The filter reads and writes raw native-endian float32 mono audio at 48 kHz.
-Omit the shift for neutral or supply an integer from -12 to 12. The shift
-is fixed for this run. Desktop controls and a virtual microphone are pending.
+Omit the shift for neutral or supply an integer from -12 to 12. The named form
+`--stream --semitones=-4` also works. The shift is fixed for this run. Desktop controls and a virtual microphone are pending.
 
 ## Pitch Shift library
 

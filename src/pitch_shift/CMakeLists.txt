@@ -1,3 +1,3 @@
 add_library(echomancer_pitch pitch_shift.cpp pitch_shift.h)
 target_include_directories(echomancer_pitch PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_features(echomancer_pitch PUBLIC cxx_std_17)
+target_compile_features(echomancer_pitch PUBLIC cxx_std_23)
