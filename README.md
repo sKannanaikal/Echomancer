@@ -3,7 +3,7 @@
 Echomancer aims to change the pitch of your Live Voice during Linux calls.
 See the [MVP specification](docs/SPEC.md) for the desktop and PipeWire workflow.
 
-## Build and test the Pitch Shift processor
+## Build and test Echomancer
 
 Use CMake 3.16 or later and a C++17 compiler.
 
@@ -13,8 +13,26 @@ cmake --build build
 (cd build && ctest --output-on-failure)
 ```
 
-The current build provides a mono audio library and a signal test. Desktop
-controls, microphone capture and virtual microphone routing are still pending.
+## Run the streaming program
+
+Run `build/src/app/echomancer --help` for usage. With no arguments the
+program prints help and exits without opening an audio device.
+
+Use headphones for this live monitor example to avoid feedback. It starts
+microphone capture through PipeWire, lowers pitch by four semitones and
+plays the result through the default output. Press Ctrl+C to stop.
+
+```sh
+pw-record --raw --rate 48000 --channels 1 --format f32 - | \
+  build/src/app/echomancer --stream -4 | \
+  pw-play --raw --rate 48000 --channels 1 --format f32 -
+```
+
+The filter reads and writes raw native-endian float32 mono audio at 48 kHz.
+Omit the shift for neutral or supply an integer from -12 to 12. The shift
+is fixed for this run. Desktop controls and a virtual microphone are pending.
+
+## Pitch Shift library
 
 The processor modifies floating-point samples in place, keeping one output
 sample per input sample. Set the Pitch Shift between blocks in semitones.

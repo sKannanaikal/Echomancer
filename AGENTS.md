@@ -22,3 +22,22 @@ writing to GitHub, verify that both Git identities are `echomancer-agent[bot]`,
 that origin resolves to this repository over HTTPS, and that `gh` resolves
 to `~/.config/echomancer-agent/bin/gh`. If any check fails, stop the write
 and report it. Never fall back to personal credentials or print tokens.
+
+## Code layout
+
+- Keep project settings and test selection in the root CMakeLists.txt.
+  Register production modules in src/CMakeLists.txt. Each module owns its
+  targets, include paths and dependencies in its own CMakeLists.txt.
+- Put the entry point, command-line options and application wiring in src/app/.
+- Put portable mono Pitch Shift processing in src/pitch_shift/. Keep desktop
+  controls, device access and platform headers out of this library.
+- Add future PipeWire routing in src/pipewire/ and desktop controls in src/ui/.
+  Connect these modules through the app target.
+- Add automated checks in tests/ and register them in tests/CMakeLists.txt.
+  Build and run CTest before publishing changes.
+
+## Publishing
+
+Push completed work directly to main unless the user requests another workflow.
+Use detailed commit messages with a concise subject and a body explaining the
+motivation, behavior changes and validation. Keep the GitHub identity checks above.
