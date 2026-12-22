@@ -1,0 +1,96 @@
+#!/usr/bin/python3
+"""Launch Codex with project-specific Git and gh credentials."""
+import base64
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+import urllib.request
+
+repo = "sKannanaikal/Echomancer"
+slug = "echomancer-agent"
+bot = slug + "[bot]"
+config = Path.home() / ".config" / slug
+key = config / "app.pem"
+url = "https://github.com/" + repo + ".git"
+
+
+def encode(data):
+    return base64.urlsafe_b64encode(data).rstrip(b"=")
+
+
+def api(path, auth=None, body=None):
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": slug}
+    if auth:
+        headers["Authorization"] = "Bearer " + auth
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request("https://api.github.com" + path, data, headers)
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return json.load(response)
+
+
+def token():
+    if key.stat().st_mode & 0o077:
+        sys.exit("App key must be owner-only")
+    app_id = int((config / "app-id").read_text())
+    now = int(time.time())
+    claims = {"iat": now - 60, "exp": now + 480, "iss": str(app_id)}
+    msg = encode(b'{"alg":"RS256","typ":"JWT"}') + b"." + encode(json.dumps(claims).encode())
+    sig = subprocess.check_output(["/usr/bin/openssl", "dgst", "-sha256", "-sign", key], input=msg)
+    jwt = (msg + b"." + encode(sig)).decode()
+    install = api("/repos/" + repo + "/installation", jwt)
+    if install["app_slug"] != slug or install["app_id"] != app_id:
+        sys.exit("Unexpected app installation")
+    result = api(f"/app/installations/{install['id']}/access_tokens", jwt,
+                 {"repositories": ["Echomancer"]})
+    for permission in ("contents", "issues", "pull_requests"):
+        if result["permissions"].get(permission) != "write":
+            sys.exit(f"App needs write access for {permission}")
+    return result["token"]
+
+
+def main():
+    for name in ("GH_TOKEN", "GITHUB_TOKEN", "SSH_AUTH_SOCK", "GIT_SSH", "GIT_SSH_COMMAND"):
+        os.environ.pop(name, None)
+    if Path(sys.argv[0]).name == "gh":
+        os.environ["GH_TOKEN"] = token()
+        os.execv("/usr/bin/gh", ["gh", *sys.argv[1:]])
+    if sys.argv[1:2] == ["credential"]:
+        if sys.argv[2:] == ["get"] and not sys.stdout.isatty():
+            fields = dict(line.rstrip().split("=", 1) for line in sys.stdin if "=" in line)
+            if (fields.get("protocol"), fields.get("host"), fields.get("path")) == (
+                    "https", "github.com", repo + ".git"):
+                print("username=x-access-token")
+                print("password=" + token())
+        return
+    auth = token()
+    uid = api("/users/" + slug + "%5Bbot%5D", auth)["id"]
+    email = f"{uid}+{bot}@users.noreply.github.com"
+    for role in ("AUTHOR", "COMMITTER"):
+        os.environ[f"GIT_{role}_NAME"] = bot
+        os.environ[f"GIT_{role}_EMAIL"] = email
+    settings = [("user.name", bot), ("user.email", email),
+                ("url." + url + ".insteadOf", "git@github.com:" + repo + ".git"),
+                ("credential.helper", ""), ("credential.useHttpPath", "true"),
+                ("credential.helper", "!~/.local/bin/echomancer-codex credential"),
+                ("protocol.ssh.allow", "never")]
+    os.environ["GIT_CONFIG_COUNT"] = str(len(settings))
+    for i, (name, value) in enumerate(settings):
+        os.environ[f"GIT_CONFIG_KEY_{i}"] = name
+        os.environ[f"GIT_CONFIG_VALUE_{i}"] = value
+    os.environ.update(PATH=str(config / "bin") + ":" + os.environ["PATH"],
+                      GH_CONFIG_DIR=str(config / "gh"), GH_REPO=repo, GIT_TERMINAL_PROMPT="0")
+    if subprocess.check_output(["git", "remote", "get-url", "--push", "origin"], text=True).strip() != url:
+        sys.exit("Run from the Echomancer clone with its expected origin")
+    if sys.argv[1:] == ["--check"]:
+        subprocess.run(["git", "var", "GIT_AUTHOR_IDENT"], check=True)
+        subprocess.run(["gh", "api", "repos/" + repo, "--jq", ".full_name"], check=True)
+        subprocess.run(["git", "ls-remote", "origin", "HEAD"], check=True)
+        return
+    os.execvp("codex", ["codex", *sys.argv[1:]])
+
+
+if __name__ == "__main__":
+    main()
