@@ -14,3 +14,11 @@ See [triage labels](docs/agents/triage-labels.md).
 
 Echomancer uses a single context with [GLOSSARY.md](GLOSSARY.md) and
 [architecture decisions](docs/adr/). See [domain guidance](docs/agents/domain.md).
+
+## GitHub identity
+
+Use the `echomancer-codex` launcher for agent work. Before committing or
+writing to GitHub, verify that both Git identities are `echomancer-agent[bot]`,
+that origin resolves to this repository over HTTPS, and that `gh` resolves
+to `~/.config/echomancer-agent/bin/gh`. If any check fails, stop the write
+and report it. Never fall back to personal credentials or print tokens.
