@@ -11,8 +11,6 @@
 #include "pitch_shift.h"
 
 namespace echomancer {
-namespace {
-enum class Action { Continue, Stop, Error };
 
 /// @brief Consume at most one batch per audio block so commands cannot starve audio.
 Action update_pitch(int fd, int& shift, std::FILE* errors) {
@@ -44,6 +42,7 @@ Action update_pitch(int fd, int& shift, std::FILE* errors) {
   return Action::Continue;
 }
 
+namespace {
 /// @brief Check for partial samples before passing any data to the processor.
 bool valid_block(std::FILE* input, std::size_t size, std::FILE* errors) {
   if (std::ferror(input)) {

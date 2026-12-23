@@ -58,6 +58,8 @@ TEST_F(CliTest, RejectsInvalidArgumentsWithoutAudioOutput) {
   for (auto value : {"-13", "13", "2.5", "abc", "--unknown"}) {
     EXPECT_EQ(run({"--stream", value}), 2) << value;
   }
+  EXPECT_EQ(run({"--stream", "--live"}), 2);
+  EXPECT_EQ(run({"--live", "-13"}), 2);
   EXPECT_EQ(run({"--semitones", "4"}), 2);
   EXPECT_EQ(run({"--stream", "1", "2"}), 2);
   EXPECT_EQ(std::ftell(output.get()), 0);

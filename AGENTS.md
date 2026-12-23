@@ -32,7 +32,8 @@ and report it. Never fall back to personal credentials or print tokens.
   stream coordination in src/app/.
 - Put portable mono Pitch Shift processing in src/pitch_shift/. Keep desktop
   controls, device access and platform headers out of this library.
-- Add future PipeWire routing in src/pipewire/ and desktop controls in src/ui/.
+- Keep native capture and virtual microphone routing in src/pipewire/.
+  Add future desktop controls in src/ui/.
   Connect these modules through the app target.
 - Add automated checks in tests/ and register them in tests/CMakeLists.txt.
   Build and run CTest before publishing changes.

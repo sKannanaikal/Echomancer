@@ -1,0 +1,5 @@
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(PIPEWIRE REQUIRED IMPORTED_TARGET libpipewire-0.3>=0.3.49)
+add_library(echomancer_pipewire live.cpp live.h audio_queue.h)
+target_include_directories(echomancer_pipewire PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(echomancer_pipewire PRIVATE echomancer_pitch PkgConfig::PIPEWIRE)
